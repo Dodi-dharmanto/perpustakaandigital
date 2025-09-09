@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Library - Perpustakaan Digital</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .modal-backdrop {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.6);
+            z-index: 40;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 50;
+        }
+        .rating-star:hover svg, .rating-star.selected svg {
+            fill: #f59e0b;
+            color: #f59e0b;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 dark:bg-gray-900 text-gray-800 dark:text-gray-200 transition-colors duration-300">
+
+    <!-- Login Screen -->
+    <div id="login-screen" class="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 px-4">
+        <div class="max-w-md w-full bg-white dark:bg-gray-800 p-8 rounded-xl shadow-lg">
+            <div class="flex justify-center items-center gap-3 mb-6">
+                <i data-lucide="library" class="w-10 h-10 text-indigo-500"></i>
+                <h1 class="text-3xl font-bold text-gray-900 dark:text-white">Login E-Library</h1>
+            </div>
+            <form id="login-form">
+                <div class="mb-4">
+                    <label for="username" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Username</label>
+                    <input type="text" id="username" name="username" class="w-full px-4 py-2 bg-gray-100 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="e.g., admin atau user" required>
+                </div>
+                <div class="mb-6">
+                    <label for="password" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Password</label>
+                    <input type="password" id="password" name="password" class="w-full px-4 py-2 bg-gray-100 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" value="12345" required>
+                </div>
+                 <div class="mb-6">
+                    <label for="role" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Login sebagai</label>
+                    <select id="role" name="role" class="w-full px-4 py-2 bg-gray-100 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="user">User</option>
+                        <option value="admin">Admin</option>
+                    </select>
+                </div>
+                <button type="submit" class="w-full flex items-center justify-center gap-2 px-4 py-3 bg-indigo-600 text-white font-semibold rounded-lg hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition-all">
+                    <i data-lucide="log-in" class="w-5 h-5"></i>
+                    <span>Login</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main App (Hidden by default) -->
+    <div id="app" class="hidden container mx-auto p-4 sm:p-6 lg:p-8">
+
+        <!-- Header -->
+        <header class="relative text-center mb-8">
+            <div class="flex justify-center items-center gap-3 mb-2">
+                <i data-lucide="library" class="w-10 h-10 text-indigo-500"></i>
+                <h1 class="text-3xl sm:text-4xl font-bold text-gray-900 dark:text-white">Perpustakaan Digital</h1>
+            </div>
+            <p class="text-md text-gray-600 dark:text-gray-400">Temukan dan pinjam buku favorit Anda di mana saja, kapan saja.</p>
+            <button id="logout-button" class="absolute top-0 right-0 flex items-center gap-2 px-4 py-2 bg-red-500 text-white text-sm font-semibold rounded-lg hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 transition-all">
+                <i data-lucide="log-out" class="w-4 h-4"></i> Logout
+            </button>
+        </header>
+
+        <!-- Search and Admin Actions -->
+        <div class="mb-8 max-w-2xl mx-auto">
+            <div class="relative">
+                <input type="search" id="search-input" placeholder="Cari judul atau penulis buku..." class="w-full pl-12 pr-4 py-3 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-full focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                    <i data-lucide="search" class="w-5 h-5 text-gray-400"></i>
+                </div>
+            </div>
+            <!-- Admin Actions -->
+            <div id="admin-actions" class="hidden text-center mt-4">
+                 <button id="manage-users-button" class="flex mx-auto items-center justify-center gap-2 px-4 py-2 bg-gray-700 text-white font-semibold rounded-lg hover:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 transition-all">
+                    <i data-lucide="users" class="w-5 h-5"></i>
+                    <span>Kelola User</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Book List -->
+        <main id="book-list" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+            <!-- Book cards will be injected here by JavaScript -->
+        </main>
+        
+        <div id="no-results" class="hidden text-center py-12">
+            <i data-lucide="book-x" class="w-16 h-16 mx-auto text-gray-400 mb-4"></i>
+            <h3 class="text-xl font-semibold text-gray-700 dark:text-gray-300">Buku tidak ditemukan</h3>
+            <p class="text-gray-500 dark:text-gray-400">Coba gunakan kata kunci yang berbeda.</p>
+        </div>
+    </div>
+
+    <!-- Book Detail Modal -->
+    <div id="modal-backdrop" class="modal-backdrop"></div>
+    <div id="book-modal" class="modal w-11/12 max-w-4xl bg-white dark:bg-gray-800 rounded-lg shadow-2xl overflow-hidden">
+        <div class="flex flex-col md:flex-row">
+            <div class="w-full md:w-1/3">
+                <img id="modal-cover" src="" alt="Book Cover" class="w-full h-auto object-cover md:h-full">
+            </div>
+            <div class="w-full md:w-2/3 p-6 md:p-8 flex flex-col">
+                <div class="flex-grow">
+                    <h2 id="modal-title" class="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white mb-1"></h2>
+                    <p id="modal-author" class="text-lg text-gray-600 dark:text-gray-400 mb-4"></p>
+                    <div class="flex items-center mb-4">
+                        <div id="modal-rating" class="flex items-center gap-1 text-gray-400"></div>
+                        <span id="modal-rating-text" class="ml-2 text-sm text-gray-500 dark:text-gray-400"></span>
+                    </div>
+                    <p id="modal-description" class="text-gray-700 dark:text-gray-300 mb-6"></p>
+                    <div id="modal-status-wrapper" class="p-3 rounded-lg mb-6">
+                         <p class="text-sm font-semibold"><i data-lucide="info" class="inline w-4 h-4 mr-1"></i>Status Peminjaman</p>
+                         <p id="modal-status" class="text-lg font-bold"></p>
+                    </div>
+                </div>
+                <div class="flex flex-col sm:flex-row gap-3 mt-auto">
+                    <button id="borrow-button" class="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-indigo-600 text-white font-semibold rounded-lg hover:bg-indigo-700 transition-all"><i data-lucide="book-check" class="w-5 h-5"></i> Pinjam Buku</button>
+                    <button id="return-button" class="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-yellow-500 text-white font-semibold rounded-lg hover:bg-yellow-600 transition-all"><i data-lucide="book-copy" class="w-5 h-5"></i> Kembalikan Buku</button>
+                    <button id="download-button" class="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-green-600 text-white font-semibold rounded-lg hover:bg-green-700 transition-all disabled:bg-gray-400 disabled:cursor-not-allowed"><i data-lucide="download" class="w-5 h-5"></i> Download E-book</button>
+                </div>
+                 <button id="close-modal" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"><i data-lucide="x" class="w-6 h-6"></i></button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- User Management Modal -->
+    <div id="user-modal-backdrop" class="modal-backdrop"></div>
+    <div id="user-modal" class="modal w-11/12 max-w-2xl bg-white dark:bg-gray-800 rounded-lg shadow-2xl overflow-hidden">
+        <div class="p-6">
+            <div class="flex justify-between items-center mb-4">
+                 <h2 class="text-2xl font-bold text-gray-900 dark:text-white">Kelola User</h2>
+                 <button id="close-user-modal" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"><i data-lucide="x" class="w-6 h-6"></i></button>
+            </div>
+            <div id="user-list-container" class="max-h-80 overflow-y-auto mb-4">
+                <!-- User list will be injected here -->
+            </div>
+             <div class="border-t dark:border-gray-700 pt-4">
+                <h3 class="text-lg font-semibold mb-2 text-gray-900 dark:text-white">Tambah User Baru</h3>
+                <form id="add-user-form" class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                    <div>
+                        <label for="new-username" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Username</label>
+                        <input type="text" id="new-username" placeholder="Username baru" class="w-full mt-1 px-3 py-2 bg-gray-100 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-indigo-500" required>
+                    </div>
+                    <div>
+                        <label for="new-password" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Password</label>
+                        <input type="password" id="new-password" placeholder="Password" class="w-full mt-1 px-3 py-2 bg-gray-100 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-indigo-500" required>
+                    </div>
+                    <button type="submit" class="w-full sm:w-auto justify-self-start sm:justify-self-end flex items-center justify-center gap-2 px-4 py-2 bg-indigo-600 text-white font-semibold rounded-md hover:bg-indigo-700">
+                        <i data-lucide="user-plus" class="w-4 h-4"></i>
+                        <span>Tambah</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- DATA CONTOH ---
+            const books = [
+                { id: 1, title: 'Bumi Manusia', author: 'Pramoedya Ananta Toer', rating: 4.8, votes: 1520, status: 'Tersedia', description: 'Sebuah roman sejarah yang mengambil latar belakang Hindia Belanda pada awal abad ke-20.', cover: 'https://placehold.co/400x600/6366f1/FFFFFF?text=Bumi\\Manusia', file: '#' },
+                { id: 2, title: 'Laskar Pelangi', author: 'Andrea Hirata', rating: 4.7, votes: 2100, status: 'Dipinjam', description: 'Kisah inspiratif tentang perjuangan 10 anak dari keluarga miskin yang bersekolah di sebuah sekolah Muhammadiyah di Belitung.', cover: 'https://placehold.co/400x600/22c55e/FFFFFF?text=Laskar\\nPelangi', file: '#' },
+                { id: 3, title: 'Negeri 5 Menara', author: 'Ahmad Fuadi', rating: 4.6, votes: 1850, status: 'Tersedia', description: 'Kisah enam santri dari berbagai daerah yang bertemu di Pondok Madani dan berjuang meraih mimpi mereka.', cover: 'https://placehold.co/400x600/f97316/FFFFFF?text=Negeri\\n5 Menara', file: '#' },
+                { id: 4, title: 'Cantik Itu Luka', author: 'Eka Kurniawan', rating: 4.5, votes: 980, status: 'Tersedia', description: 'Sebuah epik yang memadukan sejarah, mitos, dan kisah keluarga yang kelam dengan latar belakang sejarah Indonesia.', cover: 'https://placehold.co/400x600/ef4444/FFFFFF?text=Cantik\\nItu Luka', file: '#' },
+            ];
+            
+            let users = [
+                { id: 1, username: 'admin', password: '123', role: 'admin'},
+                { id: 2, username: 'budi', password: '123', role: 'user'},
+                { id: 3, username: 'citra', password: '123', role: 'user'},
+                { id: 4, username: 'dewi', password: '123', role: 'user'},
+            ];
+
+            // --- ELEMEN DOM ---
+            const loginScreenEl = document.getElementById('login-screen');
+            const appScreenEl = document.getElementById('app');
+            const loginFormEl = document.getElementById('login-form');
+            const logoutButtonEl = document.getElementById('logout-button');
+            const adminActionsEl = document.getElementById('admin-actions');
+            const bookListEl = document.getElementById('book-list');
+            const searchInputEl = document.getElementById('search-input');
+            const noResultsEl = document.getElementById('no-results');
+            
+            // Modal Book Elements
+            const modalEl = document.getElementById('book-modal');
+            const modalBackdropEl = document.getElementById('modal-backdrop');
+            const closeModalBtn = document.getElementById('close-modal');
+            const modalCoverEl = document.getElementById('modal-cover');
+            const modalTitleEl = document.getElementById('modal-title');
+            const modalAuthorEl = document.getElementById('modal-author');
+            const modalRatingEl = document.getElementById('modal-rating');
+            const modalRatingTextEl = document.getElementById('modal-rating-text');
+            const modalDescriptionEl = document.getElementById('modal-description');
+            const modalStatusWrapperEl = document.getElementById('modal-status-wrapper');
+            const modalStatusEl = document.getElementById('modal-status');
+            const borrowButton = document.getElementById('borrow-button');
+            const returnButton = document.getElementById('return-button');
+            const downloadButton = document.getElementById('download-button');
+
+            // Modal User Management Elements
+            const userModalEl = document.getElementById('user-modal');
+            const userModalBackdropEl = document.getElementById('user-modal-backdrop');
+            const closeUserModalBtn = document.getElementById('close-user-modal');
+            const manageUsersBtn = document.getElementById('manage-users-button');
+            const userListContainerEl = document.getElementById('user-list-container');
+            const addUserFormEl = document.getElementById('add-user-form');
+
+            let activeBookId = null;
+            let currentUserRole = null;
+
+            // --- FUNGSI-FUNGSI ---
+
+            const handleLogin = (event) => {
+                event.preventDefault();
+                const role = document.getElementById('role').value;
+                const username = document.getElementById('username').value;
+                currentUserRole = role;
+
+                loginScreenEl.classList.add('hidden');
+                appScreenEl.classList.remove('hidden');
+                
+                if (currentUserRole === 'admin') {
+                    adminActionsEl.style.display = 'block';
+                }
+                
+                const welcomeMessage = document.querySelector('#app header p');
+                welcomeMessage.textContent = `Selamat datang, ${username} (${currentUserRole})! Temukan dan pinjam buku favorit Anda.`;
+                
+                renderBooks(getFilteredBooks());
+                lucide.createIcons();
+            };
+
+            const handleLogout = () => {
+                currentUserRole = null;
+                appScreenEl.classList.add('hidden');
+                loginScreenEl.classList.remove('hidden');
+                adminActionsEl.style.display = 'none';
+                loginFormEl.reset();
+                
+                const welcomeMessage = document.querySelector('#app header p');
+                welcomeMessage.textContent = `Temukan dan pinjam buku favorit Anda di mana saja, kapan saja.`;
+            };
+
+            const createStarRating = (rating) => {
+                let stars = '';
+                for (let i = 1; i <= 5; i++) {
+                    const filled = i <= Math.round(rating);
+                    stars += `<svg class="w-5 h-5 ${filled ? 'text-yellow-400' : 'text-gray-300'}" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path></svg>`;
+                }
+                return stars;
+            };
+
+            const renderBooks = (booksToRender) => {
+                bookListEl.innerHTML = '';
+                if (booksToRender.length === 0) { noResultsEl.classList.remove('hidden'); return; }
+                noResultsEl.classList.add('hidden');
+
+                booksToRender.forEach(book => {
+                    const bookCard = document.createElement('div');
+                    bookCard.className = 'bg-white dark:bg-gray-800 rounded-lg shadow-md overflow-hidden transform hover:-translate-y-1 transition-transform duration-300';
+                    const statusBadgeColor = book.status === 'Tersedia' ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300' : 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300';
+                    bookCard.innerHTML = `
+                        <div class="relative group">
+                            <img src="${book.cover}" alt="${book.title}" class="w-full h-64 object-cover">
+                            <div class="absolute inset-0 bg-black/20 group-hover:bg-black/40 transition-colors" onclick="openModal(${book.id})"></div>
+                            ${currentUserRole === 'admin' ? `
+                            <button class="absolute top-2 left-2 bg-blue-500 text-white p-2 rounded-full hover:bg-blue-600 transition-colors z-10" onclick="alert('Fitur edit untuk ${book.title}')">
+                                <i data-lucide="pencil" class="w-4 h-4"></i>
+                            </button>` : ''}
+                            <span class="absolute top-2 right-2 text-xs font-semibold px-2 py-1 rounded-full ${statusBadgeColor}">${book.status}</span>
+                             <div class="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent pointer-events-none">
+                                <h3 class="font-bold text-lg truncate text-white">${book.title}</h3>
+                                <p class="text-sm text-gray-200">${book.author}</p>
+                            </div>
+                        </div>
+                        <div class="p-4" onclick="openModal(${book.id})">
+                             <div class="flex items-center"> ${createStarRating(book.rating)} <span class="text-xs text-gray-500 ml-2">${book.rating.toFixed(1)}</span></div>
+                        </div>`;
+                    bookListEl.appendChild(bookCard);
+                });
+                lucide.createIcons();
+            };
+
+            window.openModal = (bookId) => {
+                const book = books.find(b => b.id === bookId);
+                if (!book) return;
+                activeBookId = bookId;
+                modalCoverEl.src = book.cover;
+                modalTitleEl.textContent = book.title;
+                modalAuthorEl.textContent = book.author;
+                modalDescriptionEl.textContent = book.description;
+                updateModalRating(book.rating, book.votes);
+                updateModalStatus(book.status);
+                modalEl.style.display = 'flex';
+                modalBackdropEl.style.display = 'block';
+            };
+
+            const closeModal = () => {
+                modalEl.style.display = 'none';
+                modalBackdropEl.style.display = 'none';
+                activeBookId = null;
+            };
+
+            const updateModalStatus = (status) => {
+                 if (status === 'Tersedia') {
+                    modalStatusWrapperEl.className = 'p-3 rounded-lg mb-6 bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200';
+                    modalStatusEl.textContent = 'Tersedia untuk dipinjam';
+                    borrowButton.style.display = 'flex'; returnButton.style.display = 'none'; downloadButton.disabled = true;
+                } else {
+                    modalStatusWrapperEl.className = 'p-3 rounded-lg mb-6 bg-yellow-100 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-200';
+                    modalStatusEl.textContent = 'Sedang Anda pinjam';
+                    borrowButton.style.display = 'none'; returnButton.style.display = 'flex'; downloadButton.disabled = false;
+                }
+            };
+            
+            const updateModalRating = (rating, votes) => {
+                modalRatingEl.innerHTML = '';
+                 for (let i = 1; i <= 5; i++) {
+                    const star = document.createElement('span');
+                    star.className = 'rating-star cursor-pointer'; star.dataset.value = i;
+                    star.innerHTML = `<svg class="w-6 h-6 text-gray-300 dark:text-gray-500 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.846 5.661a1 1 0 00.95.69h5.952c.969 0 1.371 1.24.588 1.81l-4.814 3.497a1 1 0 00-.364 1.118l1.846 5.661c.3.921-.755 1.688-1.54 1.118l-4.814-3.497a1 1 0 00-1.175 0l-4.814 3.497c-.784.57-1.838-.197-1.539-1.118l1.846-5.661a1 1 0 00-.364-1.118L2.05 11.088c-.783-.57-.38-1.81.588-1.81h5.952a1 1 0 00.95-.69L11.049 2.927z"></path></svg>`;
+                    if (i <= Math.round(rating)) { star.classList.add('selected'); }
+                    star.addEventListener('click', () => handleRating(i));
+                    modalRatingEl.appendChild(star);
+                }
+                modalRatingTextEl.textContent = `${rating.toFixed(1)} dari ${votes} suara`;
+            };
+
+            const handleRating = (newRating) => {
+                if(!activeBookId) return; const book = books.find(b => b.id === activeBookId);
+                const oldRating = book.rating; const oldVotes = book.votes;
+                book.rating = ((oldRating * oldVotes) + newRating) / (oldVotes + 1); book.votes += 1;
+                updateModalRating(book.rating, book.votes); renderBooks(getFilteredBooks());
+            };
+
+            const borrowBook = () => { if(!activeBookId) return; const book = books.find(b => b.id === activeBookId); book.status = 'Dipinjam'; updateModalStatus(book.status); renderBooks(getFilteredBooks()); };
+            const returnBook = () => { if(!activeBookId) return; const book = books.find(b => b.id === activeBookId); book.status = 'Tersedia'; updateModalStatus(book.status); renderBooks(getFilteredBooks()); };
+            const downloadBook = () => { if(!activeBookId) return; const book = books.find(b => b.id === activeBookId); alert(`Memulai unduhan untuk "${book.title}"... (Fitur simulasi)`); };
+            const getFilteredBooks = () => { const query = searchInputEl.value.toLowerCase(); return books.filter(book => book.title.toLowerCase().includes(query) || book.author.toLowerCase().includes(query)); };
+
+            // User Management Functions
+            const openUserModal = () => { renderUsers(); userModalEl.style.display = 'block'; userModalBackdropEl.style.display = 'block'; };
+            const closeUserModal = () => { userModalEl.style.display = 'none'; userModalBackdropEl.style.display = 'none'; };
+            
+            const renderUsers = () => {
+                userListContainerEl.innerHTML = `<table class="w-full text-sm text-left text-gray-500 dark:text-gray-400">
+                    <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+                        <tr><th scope="col" class="px-6 py-3">Username</th><th scope="col" class="px-6 py-3">Role</th><th scope="col" class="px-6 py-3">Actions</th></tr>
+                    </thead><tbody></tbody></table>`;
+                const tbody = userListContainerEl.querySelector('tbody');
+                users.forEach(user => {
+                    const row = document.createElement('tr');
+                    row.className = 'bg-white border-b dark:bg-gray-800 dark:border-gray-700';
+                    row.innerHTML = `
+                        <td class="px-6 py-4 font-medium text-gray-900 whitespace-nowrap dark:text-white">${user.username}</td>
+                        <td class="px-6 py-4">${user.role}</td>
+                        <td class="px-6 py-4 flex gap-2">
+                            <button onclick="resetPassword(${user.id})" class="font-medium text-blue-600 dark:text-blue-500 hover:underline">Reset Pass</button>
+                            ${user.role !== 'admin' ? `<button onclick="deleteUser(${user.id})" class="font-medium text-red-600 dark:text-red-500 hover:underline">Hapus</button>` : ''}
+                        </td>`;
+                    tbody.appendChild(row);
+                });
+            };
+
+            const handleAddUser = (event) => {
+                event.preventDefault();
+                const newUsernameEl = document.getElementById('new-username');
+                const newPasswordEl = document.getElementById('new-password');
+
+                const newUsername = newUsernameEl.value.trim();
+                const newPassword = newPasswordEl.value.trim();
+
+                if (!newUsername || !newPassword) {
+                    alert('Username dan password tidak boleh kosong.');
+                    return;
+                }
+
+                if (users.some(user => user.username.toLowerCase() === newUsername.toLowerCase())) {
+                    alert('Username sudah ada. Silakan gunakan username lain.');
+                    return;
+                }
+
+                const newUser = {
+                    id: users.length > 0 ? Math.max(...users.map(u => u.id)) + 1 : 1,
+                    username: newUsername,
+                    password: newPassword,
+                    role: 'user' // Default role for new users
+                };
+
+                users.push(newUser);
+                renderUsers();
+                addUserFormEl.reset();
+                lucide.createIcons();
+            };
+
+            window.resetPassword = (userId) => {
+                const user = users.find(u => u.id === userId);
+                const newPassword = Math.random().toString(36).slice(-8);
+                user.password = newPassword;
+                alert(`Password untuk ${user.username} telah direset menjadi: ${newPassword}`);
+            };
+
+            window.deleteUser = (userId) => {
+                const userIndex = users.findIndex(u => u.id === userId);
+                const username = users[userIndex].username;
+                // Menggunakan custom modal pengganti confirm akan lebih baik di aplikasi nyata
+                if (window.confirm(`Apakah Anda yakin ingin menghapus user ${username}?`)) {
+                    users.splice(userIndex, 1);
+                    renderUsers(); // Re-render user list
+                }
+            };
+
+            // --- EVENT LISTENERS ---
+            loginFormEl.addEventListener('submit', handleLogin);
+            logoutButtonEl.addEventListener('click', handleLogout);
+            searchInputEl.addEventListener('input', () => { renderBooks(getFilteredBooks()); });
+            closeModalBtn.addEventListener('click', closeModal);
+            modalBackdropEl.addEventListener('click', closeModal);
+            borrowButton.addEventListener('click', borrowBook);
+            returnButton.addEventListener('click', returnBook);
+            downloadButton.addEventListener('click', downloadBook);
+
+            // User Management Listeners
+            manageUsersBtn.addEventListener('click', openUserModal);
+            closeUserModalBtn.addEventListener('click', closeUserModal);
+            userModalBackdropEl.addEventListener('click', closeUserModal);
+            addUserFormEl.addEventListener('submit', handleAddUser);
+
+            // --- INISIALISASI ---
+            lucide.createIcons();
+        });
+    </script>
+</body>
+</html>
